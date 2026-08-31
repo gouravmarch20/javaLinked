@@ -3,7 +3,7 @@ package com.linkedInProject.postService.controller;
 
 import com.linkedInProject.postService.dto.PostCreateRequestDto;
 import com.linkedInProject.postService.dto.PostDto;
-import com.linkedInProject.postService.entity.Post;
+
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
