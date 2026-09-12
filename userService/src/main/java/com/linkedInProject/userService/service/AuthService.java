@@ -4,11 +4,13 @@ package com.linkedInProject.userService.service;
 import com.linkedInProject.userService.dto.LoginRequestDto;
 import com.linkedInProject.userService.dto.SignupRequestDto;
 import com.linkedInProject.userService.dto.UserDto;
+import com.linkedInProject.userService.event.UserCreated;
 import com.linkedInProject.userService.exception.BadRequestException;
 import com.linkedInProject.userService.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import com.linkedInProject.userService.entity.User;
 import org.mindrot.jbcrypt.BCrypt;
@@ -21,6 +23,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final ModelMapper modelMapper;
     private final JwtService jwtService;
+    private final KafkaTemplate<Long, UserCreated> kafkaTemplate;
 
     public UserDto signUp(SignupRequestDto signupRequestDto){
         log.info("Signup a user with email: {}", signupRequestDto.getEmail());
@@ -38,7 +41,14 @@ public class AuthService {
 
 
         user = userRepository.save(user);
-        return modelMapper.map(user,UserDto.class);
+
+        UserCreated event = UserCreated.builder()
+                .userId(user.getId())
+                .name(user.getName())
+                .build();
+        kafkaTemplate.send("user_created_topic", event);
+
+        return modelMapper.map(user, UserDto.class);
 
     }
 

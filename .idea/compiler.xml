@@ -11,6 +11,7 @@
         <module name="postService" />
         <module name="discoverService" />
         <module name="userService" />
+        <module name="notificationService" />
       </profile>
     </annotationProcessing>
   </component>
@@ -19,6 +20,7 @@
       <module name="apiGateway" options="-parameters" />
       <module name="connectionService" options="-parameters" />
       <module name="discoverService" options="-parameters" />
+      <module name="notificationService" options="-parameters" />
       <module name="postService" options="-parameters" />
       <module name="userService" options="-parameters" />
     </option>

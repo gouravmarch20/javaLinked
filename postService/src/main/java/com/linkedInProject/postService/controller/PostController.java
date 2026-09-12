@@ -1,6 +1,7 @@
 package com.linkedInProject.postService.controller;
 
 
+import com.linkedInProject.postService.auth.AuthContextHolder;
 import com.linkedInProject.postService.dto.PostCreateRequestDto;
 import com.linkedInProject.postService.dto.PostDto;
 
@@ -21,7 +22,7 @@ public class PostController {
     private  final  PostService postService;
     @PostMapping
     public ResponseEntity<PostDto> createPost(@RequestBody PostCreateRequestDto postCreateRequestDto , HttpServletRequest httpServletRequest){
-        PostDto postDto = postService.createPost(postCreateRequestDto , 1L);
+        PostDto postDto = postService.createPost(postCreateRequestDto , AuthContextHolder.getCurrentUserId());
         return  new ResponseEntity<>(postDto , HttpStatus.CREATED);
 
     }
@@ -38,3 +39,8 @@ public class PostController {
         return  ResponseEntity.ok(posts);
     }
 }
+
+//GET http://localhost:8080/api/v1/posts/core/post/1/allPosts
+
+// DELETE http://localhost:8080/api/v1/posts/likes/2
+

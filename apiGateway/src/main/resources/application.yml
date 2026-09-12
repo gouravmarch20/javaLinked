@@ -1,5 +1,7 @@
-server.port: 8080
+server.port: 8081
 eureka.client.service-url.defaultZone: http://localhost:8761/eureka
+# key 
+jwt.secretKey: asdfuasjf9a8s7fd89ihq34kljruyf98ayshcskdhfioafsuyfdcjha890sduf
 
 logging:
   level:
@@ -11,23 +13,30 @@ spring:
   cloud:
     gateway:
       routes:
+        - id: user-service-auth
+          uri: lb://userService
+          predicates:
+            - Path=/api/v1/users/auth/**
+          filters:
+            - StripPrefix=2
         - id: user-service
           uri: lb://userService
           predicates:
             - Path=/api/v1/users/**
           filters:
             - StripPrefix=2
-
+            - AuthenticationFilter
         - id: posts-service
           uri: lb://postService
           predicates:
             - Path=/api/v1/posts/**
           filters:
             - StripPrefix=2
-
+            - AuthenticationFilter
         - id: connections-service
           uri: lb://connection-service
           predicates:
             - Path=/api/v1/connections/**
           filters:
             - StripPrefix=2
+            - AuthenticationFilter
