@@ -10,6 +10,8 @@ import org.springframework.context.annotation.Configuration;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @Configuration
@@ -34,16 +36,17 @@ public class UploaderConfig {
         return new Cloudinary(config);
     }
 
-    @Value("${gcloud.storage-access-key}")
-    private String gcloudAccessKey;
+    @Value("${gcloud.service-account-json}")
+    private String serviceAccountJson;
 
     @Bean
     public Storage storage() throws IOException {
-        return StorageOptions.newBuilder()
-                .setCredentials(ServiceAccountCredentials.fromStream(
-                        new ByteArrayInputStream(gcloudAccessKey.getBytes())))
-                .build()
-                .getService();
+        try (InputStream credentials = new ByteArrayInputStream(serviceAccountJson.getBytes(StandardCharsets.UTF_8))) {
+            return StorageOptions.newBuilder()
+                    .setCredentials(ServiceAccountCredentials.fromStream(credentials))
+                    .build()
+                    .getService();
+        }
     }
 
 }

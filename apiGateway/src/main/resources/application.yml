@@ -1,7 +1,6 @@
 server.port: 8081
 eureka.client.service-url.defaultZone: http://localhost:8761/eureka
-# key 
-jwt.secretKey: asdfuasjf9a8s7fd89ihq34kljruyf98ayshcskdhfioafsuyfdcjha890sduf
+jwt.secretKey: "\${JWT_SECRET_KEY}"
 
 logging:
   level:

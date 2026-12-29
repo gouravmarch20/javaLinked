@@ -14,6 +14,12 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
 
+    public void addPostCreatedNotification(Long userId, String message, String eventId) {
+        if (notificationRepository.insertIfNewEvent(userId, message, eventId) == 0) {
+            log.debug("Notification already exists for event {}", eventId);
+        }
+    }
+
     public void addNotification(Notification notification) {
         log.info("Adding notification to db, message: {}", notification.getMessage());
         notification = notificationRepository.save(notification);

@@ -6,20 +6,43 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.util.Enumeration;
+
 @Component
 public class RequestInterceptor implements HandlerInterceptor {
 
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        String userId = request.getHeader("X-User-Id");
-        if (userId != null) AuthContextHolder.setCurrentUserId(Long.valueOf(userId));
-        return HandlerInterceptor.super.preHandle(request, response, handler);
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        Enumeration<String> userIds = request.getHeaders("X-User-Id");
+        if (!userIds.hasMoreElements()) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return false;
+        }
+
+        String userIdHeader = userIds.nextElement();
+        if (userIds.hasMoreElements() || !userIdHeader.matches("[0-9]{1,19}")) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return false;
+        }
+
+        long userId;
+        try {
+            userId = Long.parseLong(userIdHeader);
+        } catch (NumberFormatException exception) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return false;
+        }
+        if (userId == 0) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return false;
+        }
+
+        AuthContextHolder.setCurrentUserId(userId);
+        return true;
     }
 
     @Override
-    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) throws Exception {
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
         AuthContextHolder.clear();
-        HandlerInterceptor.super.afterCompletion(request, response, handler, ex);
     }
-
 }

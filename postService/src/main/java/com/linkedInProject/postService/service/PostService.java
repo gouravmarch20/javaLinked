@@ -6,11 +6,15 @@ import com.linkedInProject.postService.entity.Post;
 import com.linkedInProject.postService.dto.PostDto;
 import com.linkedInProject.postService.client.ConnectionsServiceClient;
 import com.linkedInProject.postService.dto.PersonDto;
-import com.linkedInProject.postService.event.PostCreated;
+import com.linkedInProject.postService.entity.PostCreatedOutboxEvent;
+import com.linkedInProject.postService.repository.PostCreatedOutboxRepository;
 
+import feign.FeignException;
 import org.modelmapper.ModelMapper;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
 import com.linkedInProject.postService.exception.ResourceNotFoundException;
 import com.linkedInProject.postService.repository.PostRepository;
 
@@ -27,27 +31,39 @@ public class PostService {
     private final PostRepository postRepository;
     private final ModelMapper modelMapper;
     private final ConnectionsServiceClient connectionsServiceClient;
-    private final KafkaTemplate<Long, PostCreated> kafkaTemplate;
+    private final PostCreatedOutboxRepository outboxRepository;
+    private final TransactionTemplate transactionTemplate;
 
     public PostDto createPost(PostCreateRequestDto postCreateRequestDto, Long userId){
         log.info("Creating post for user with id: {}", userId);
 
-        Post post = modelMapper.map(postCreateRequestDto, Post.class);
-        post.setUserId(userId);
-        post = postRepository.save(post);
-
-        List<PersonDto> connections = connectionsServiceClient.getFirstDegreeConnections(userId);
-        for (PersonDto connection : connections) {
-            PostCreated event = PostCreated.builder()
-                    .postId(post.getId())
-                    .ownerUserId(userId)
-                    .userId(connection.getUserId())
-                    .content(post.getContent())
-                    .build();
-            kafkaTemplate.send("post_created_topic", event);
+        List<PersonDto> connections;
+        try {
+            connections = connectionsServiceClient.getFirstDegreeConnections(userId);
+        } catch (FeignException exception) {
+            log.warn("Connections lookup failed for user {} (Feign status {})", userId, exception.status());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Could not load connections. Please try again.", exception);
+        }
+        if (connections == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Could not load connections. Please try again.");
         }
 
-        return modelMapper.map(post, PostDto.class);
+        return transactionTemplate.execute(status -> {
+            Post post = modelMapper.map(postCreateRequestDto, Post.class);
+            post.setUserId(userId);
+            Post savedPost = postRepository.save(post);
+
+            List<PostCreatedOutboxEvent> events = connections.stream()
+                    .map(PersonDto::getUserId)
+                    .distinct()
+                    .map(recipientId -> new PostCreatedOutboxEvent(savedPost, recipientId))
+                    .toList();
+            outboxRepository.saveAll(events);
+
+            return modelMapper.map(savedPost, PostDto.class);
+        });
     }
 
 

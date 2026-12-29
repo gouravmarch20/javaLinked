@@ -23,11 +23,12 @@ public class PostsConsumer {
 
         String message = String.format("Your connection with id: %d has created this post: %s",
                 postCreated.getOwnerUserId(), postCreated.getContent());
-        Notification notification = Notification.builder()
-                .message(message)
-                .userId(postCreated.getUserId())
-                .build();
-        notificationService.addNotification(notification);
+        String eventId = postCreated.getEventId();
+        if (eventId == null) {
+            // Events already in Kafka before event IDs were introduced use the same stable ID.
+            eventId = "post-created:" + postCreated.getPostId() + ":" + postCreated.getUserId();
+        }
+        notificationService.addPostCreatedNotification(postCreated.getUserId(), message, eventId);
     }
 
 

@@ -1,11 +1,11 @@
 package com.linkedInProject.notificationService.postsService.event;
 
 
-import lombok.Builder;
 import lombok.Data;
 @Data
 
 public class PostCreated {
+    private String eventId;
     private Long ownerUserId;
     private Long postId;
     private Long userId;
