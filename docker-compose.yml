@@ -76,7 +76,7 @@ services:
 
   eureka:
     build:
-      context: ./discoverService
+      context: ./backend/discoverService
     container_name: ln-eureka
     environment:
       SERVER_ADDRESS: 0.0.0.0
@@ -92,7 +92,7 @@ services:
 
   user-service:
     build:
-      context: ./userService
+      context: ./backend/userService
     container_name: ln-user-service
     depends_on:
       postgres:
@@ -115,7 +115,7 @@ services:
 
   post-service:
     build:
-      context: ./postService
+      context: ./backend/postService
     container_name: ln-post-service
     depends_on:
       postgres:
@@ -137,7 +137,7 @@ services:
 
   connection-service:
     build:
-      context: ./connectionService
+      context: ./backend/connectionService
     container_name: ln-connection-service
     depends_on:
       neo4j:
@@ -159,7 +159,7 @@ services:
 
   notification-service:
     build:
-      context: ./notificationService
+      context: ./backend/notificationService
     container_name: ln-notification-service
     depends_on:
       postgres:
@@ -181,7 +181,7 @@ services:
 
   uploader-service:
     build:
-      context: ./uploaderService
+      context: ./backend/uploaderService
     container_name: ln-uploader-service
     depends_on:
       eureka:
@@ -198,7 +198,7 @@ services:
 
   api-gateway:
     build:
-      context: ./apiGateway
+      context: ./backend/apiGateway
     container_name: ln-api-gateway
     depends_on:
       eureka:
