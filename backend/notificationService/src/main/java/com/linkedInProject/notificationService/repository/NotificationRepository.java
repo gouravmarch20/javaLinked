@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
+    java.util.List<Notification> findByUserIdOrderByCreatedAtDescIdDesc(Long userId);
+
     @Transactional
     @Modifying
     @Query(value = """

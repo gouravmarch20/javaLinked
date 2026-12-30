@@ -3,8 +3,11 @@ package com.linkedInProject.connectionService.service;
 
 
 import java.util.List;
+import com.linkedInProject.connectionService.dto.PersonDto;
+import com.linkedInProject.connectionService.exception.ResourceNotFoundException;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.linkedInProject.connectionService.auth.AuthContextHolder;
 import com.linkedInProject.connectionService.entity.Person;
@@ -30,6 +33,22 @@ public class ConnectionsService {
     }
 
 
+    public List<PersonDto> discoverPeople() {
+        return toDtos(personRepository.discoverPeople(AuthContextHolder.getCurrentUserId()));
+    }
+
+    public List<PersonDto> incomingRequests() {
+        return toDtos(personRepository.incomingRequests(AuthContextHolder.getCurrentUserId()));
+    }
+
+    public List<PersonDto> outgoingRequests() {
+        return toDtos(personRepository.outgoingRequests(AuthContextHolder.getCurrentUserId()));
+    }
+
+    private List<PersonDto> toDtos(List<Person> people) {
+        return people.stream().map(person -> new PersonDto(person.getUserId(), person.getName())).toList();
+    }
+
     public void sendConnectionRequest(Long receiverId) {
         Long senderId = AuthContextHolder.getCurrentUserId();
         log.info("sending connection request with senderId: {}, receiverId: {}", senderId, receiverId);
@@ -38,6 +57,12 @@ public class ConnectionsService {
             throw new BadRequestException("Both sender and receiver are the same");
         }
 
+        if (personRepository.findByUserId(senderId).isEmpty() || personRepository.findByUserId(receiverId).isEmpty()) {
+            throw new ResourceNotFoundException("Person not found in graph yet");
+        }
+        if (personRepository.connectionRequestExists(receiverId, senderId)) {
+            throw new BadRequestException("This person has already sent you a request");
+        }
         boolean alreadySentRequest = personRepository.connectionRequestExists(senderId, receiverId);
         if (alreadySentRequest) {
             throw new BadRequestException("Connection request already exists, cannot send again");
@@ -100,10 +125,33 @@ public class ConnectionsService {
             throw new BadRequestException("No Connection request exists, cannot reject it");
         }
 
-        personRepository.rejectConnectionRequest(senderId, receiverId);
+        personRepository.deleteConnectionRequest(senderId, receiverId);
 
         log.info("Successfully rejected the connection request with senderId: {}, receiverId: {}", senderId,
                 receiverId);
     }
 
+
+    @Transactional
+    public void cancelConnectionRequest(Long receiverId) {
+        Long senderId = AuthContextHolder.getCurrentUserId();
+        if (senderId.equals(receiverId)) {
+            throw new BadRequestException("Cannot cancel a connection request to yourself");
+        }
+
+        // DELETE is idempotent: if the outgoing request no longer exists, no rows match.
+        personRepository.deleteConnectionRequest(senderId, receiverId);
+        log.info("Cancelled outgoing connection request from {} to {}", senderId, receiverId);
+    }
+
+    @Transactional
+    public void removeConnection(Long otherUserId) {
+        Long userId = AuthContextHolder.getCurrentUserId();
+        if (userId.equals(otherUserId)) {
+            throw new BadRequestException("Cannot remove a connection to yourself");
+        }
+
+        personRepository.removeConnection(userId, otherUserId);
+        log.info("Removed connection between {} and {}", userId, otherUserId);
+    }
 }

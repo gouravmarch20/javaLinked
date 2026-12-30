@@ -14,6 +14,10 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
 
+    public java.util.List<Notification> getInbox(Long userId) {
+        return notificationRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId);
+    }
+
     public void addPostCreatedNotification(Long userId, String message, String eventId) {
         if (notificationRepository.insertIfNewEvent(userId, message, eventId) == 0) {
             log.debug("Notification already exists for event {}", eventId);

@@ -9,5 +9,8 @@ public class PostDto {
     private  Long id;
     private  String content;
     private Long userId;
-    private LocalDateTime createdAt ;
+    private LocalDateTime createdAt;
+    private long likeCount;
+    private boolean likedByMe;
+    private long commentCount;
 }

@@ -6,12 +6,14 @@ import com.linkedInProject.connectionService.service.ConnectionsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import com.linkedInProject.connectionService.dto.PersonDto;
 
 @RestController
 @RequestMapping("/core")
@@ -26,9 +28,36 @@ public class ConnectionsController {
     }
 
 
+    @GetMapping("/discover")
+    public List<PersonDto> discoverPeople() {
+        return connectionsService.discoverPeople();
+    }
+
+    @GetMapping("/requests/incoming")
+    public List<PersonDto> incomingRequests() {
+        return connectionsService.incomingRequests();
+    }
+
+    @GetMapping("/requests/outgoing")
+    public List<PersonDto> outgoingRequests() {
+        return connectionsService.outgoingRequests();
+    }
+
     @PostMapping("/request/{userId}")
     public ResponseEntity<Void> sendConnectionRequest(@PathVariable Long userId) {
         connectionsService.sendConnectionRequest(userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/request/{userId}")
+    public ResponseEntity<Void> cancelConnectionRequest(@PathVariable Long userId) {
+        connectionsService.cancelConnectionRequest(userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/connection/{userId}")
+    public ResponseEntity<Void> removeConnection(@PathVariable Long userId) {
+        connectionsService.removeConnection(userId);
         return ResponseEntity.noContent().build();
     }
 

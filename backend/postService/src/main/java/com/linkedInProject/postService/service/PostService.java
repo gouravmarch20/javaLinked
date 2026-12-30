@@ -22,6 +22,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import com.linkedInProject.postService.repository.PostLikeRepository;
+import com.linkedInProject.postService.repository.PostCommentRepository;
+import com.linkedInProject.postService.exception.BadRequestException;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -33,8 +40,15 @@ public class PostService {
     private final ConnectionsServiceClient connectionsServiceClient;
     private final PostCreatedOutboxRepository outboxRepository;
     private final TransactionTemplate transactionTemplate;
+    private final PostLikeRepository postLikeRepository;
+    private final PostCommentRepository postCommentRepository;
 
     public PostDto createPost(PostCreateRequestDto postCreateRequestDto, Long userId){
+        if (postCreateRequestDto.getContent() == null || postCreateRequestDto.getContent().isBlank()
+                || postCreateRequestDto.getContent().strip().length() > 255) {
+            throw new BadRequestException("Post must contain 1–255 characters");
+        }
+        postCreateRequestDto.setContent(postCreateRequestDto.getContent().strip());
         log.info("Creating post for user with id: {}", userId);
 
         List<PersonDto> connections;
@@ -67,21 +81,39 @@ public class PostService {
     }
 
 
-    public PostDto getPostById(Long postId) {
-        log.info("Getting the post with ID: {}", postId);
-                Long userId = AuthContextHolder.getCurrentUserId();
-        Post post = postRepository.findById(postId).orElseThrow(() -> new ResourceNotFoundException("Post not found " +
-                "with ID: "+postId));
-        return modelMapper.map(post, PostDto.class);
+    @Transactional(readOnly = true)
+    public List<PostDto> getFeed() {
+        return enrichPosts(postRepository.findAllByOrderByCreatedAtDescIdDesc());
     }
 
-    public List<PostDto> getAllPostsOfUser(Long userId) {
-        log.info("Getting all the posts of a user with ID: {}", userId);
-        List<Post> postList = postRepository.findByUserId(userId);
+    @Transactional(readOnly = true)
+    public PostDto getPostById(Long postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Post not found with ID: " + postId));
+        return enrichPosts(List.of(post)).getFirst();
+    }
 
-        return postList
-                .stream()
-                .map((element) -> modelMapper.map(element, PostDto.class))
-                .collect(Collectors.toList());
+    @Transactional(readOnly = true)
+    public List<PostDto> getAllPostsOfUser(Long userId) {
+        return enrichPosts(postRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId));
+    }
+
+    // Four queries for the feed: posts, grouped likes, my likes, grouped comments.
+    private List<PostDto> enrichPosts(List<Post> posts) {
+        if (posts.isEmpty()) return List.of();
+        Map<Long, Long> likes = postLikeRepository.countLikesByPost().stream()
+                .collect(Collectors.toMap(PostLikeRepository.LikeCount::getPostId,
+                        PostLikeRepository.LikeCount::getTotal));
+        Set<Long> likedByMe = new HashSet<>(postLikeRepository.findLikedPostIds(AuthContextHolder.getCurrentUserId()));
+        Map<Long, Long> comments = postCommentRepository.countCommentsByPost().stream()
+                .collect(Collectors.toMap(PostCommentRepository.CommentCount::getPostId,
+                        PostCommentRepository.CommentCount::getTotal));
+        return posts.stream().map(post -> {
+            PostDto dto = modelMapper.map(post, PostDto.class);
+            dto.setLikeCount(likes.getOrDefault(post.getId(), 0L));
+            dto.setLikedByMe(likedByMe.contains(post.getId()));
+            dto.setCommentCount(comments.getOrDefault(post.getId(), 0L));
+            return dto;
+        }).toList();
     }
 }

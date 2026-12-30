@@ -18,9 +18,6 @@ public class UserCreatedConsumer {
     @KafkaListener(topics = "user_created_topic", containerFactory = "userCreatedListenerFactory")
     public void handleUserCreated(UserCreated userCreated) {
         log.info("Creating Person node for userId: {}", userCreated.getUserId());
-        Person person = new Person();
-        person.setUserId(userCreated.getUserId());
-        person.setName(userCreated.getName());
-        personRepository.save(person);
+        personRepository.upsertPerson(userCreated.getUserId(), userCreated.getName());
     }
 }

@@ -24,4 +24,13 @@ public class User {
 
     @Column(nullable = false)
     private String password;
+
+    @Column(length = 120)
+    private String headline;
+
+    @Column(length = 2000)
+    private String about;
+
+    @Column(length = 1000)
+    private String profilePictureUrl;
 }

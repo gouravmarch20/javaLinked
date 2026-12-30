@@ -10,6 +10,29 @@ import java.util.List;
 public interface PersonRepository extends Neo4jRepository<Person, Long> {
     Optional<Person> findByUserId(Long userId);
 
+    @Query("""
+            MATCH (me:Person {userId: $userId}), (person:Person)
+            WHERE person.userId <> $userId
+              AND NOT (me)-[:CONNECTED_TO|REQUESTED_TO]-(person)
+            RETURN person ORDER BY person.name, person.userId
+            """)
+    List<Person> discoverPeople(Long userId);
+
+    @Query("""
+            MATCH (sender:Person)-[:REQUESTED_TO]->(:Person {userId: $userId})
+            RETURN DISTINCT sender ORDER BY sender.name, sender.userId
+            """)
+    List<Person> incomingRequests(Long userId);
+
+    @Query("""
+            MATCH (:Person {userId: $userId})-[:REQUESTED_TO]->(receiver:Person)
+            RETURN DISTINCT receiver ORDER BY receiver.name, receiver.userId
+            """)
+    List<Person> outgoingRequests(Long userId);
+
+    @Query("MERGE (person:Person {userId: $userId}) SET person.name = $name")
+    void upsertPerson(Long userId, String name);
+
     @Query("MATCH (personA:Person) -[:CONNECTED_TO]- (personB:Person) " +
             "WHERE personA.userId = $userId " +
             "RETURN personB")
@@ -22,15 +45,26 @@ public interface PersonRepository extends Neo4jRepository<Person, Long> {
     boolean alreadyConnected(Long senderId, Long receiverId);
 
     @Query("MATCH (sender:Person {userId: $senderId}), (receiver:Person {userId: $receiverId}) " +
-            "CREATE (sender)-[:REQUESTED_TO]->(receiver)")
+            "MERGE (sender)-[:REQUESTED_TO]->(receiver)")
     void addConnectionRequest(Long senderId, Long receiverId);
 
     @Query("MATCH (sender:Person {userId: $senderId})-[r:REQUESTED_TO]->(receiver:Person {userId: $receiverId}) " +
             "DELETE r " +
-            "CREATE (sender)-[:CONNECTED_TO]->(receiver)")
+            "MERGE (sender)-[:CONNECTED_TO]->(receiver)")
     void acceptConnectionRequest(Long senderId, Long receiverId);
 
-    @Query("MATCH (sender:Person {userId: $senderId})-[r:REQUESTED_TO]->(receiver:Person {userId: $receiverId}) " +
-            "DELETE r")
-    void rejectConnectionRequest(Long senderId, Long receiverId);
+    // Requests have a direction. Both reject and cancel reuse this query,
+    // with the authenticated user supplied as receiver or sender respectively.
+    @Query("""
+            MATCH (sender:Person {userId: $senderId})-[r:REQUESTED_TO]->(receiver:Person {userId: $receiverId})
+            DELETE r
+            """)
+    void deleteConnectionRequest(Long senderId, Long receiverId);
+
+    // Connections are mutual; the edge may have been created in either direction.
+    @Query("""
+            MATCH (me:Person {userId: $userId})-[r:CONNECTED_TO]-(other:Person {userId: $otherUserId})
+            DELETE r
+            """)
+    void removeConnection(Long userId, Long otherUserId);
 }

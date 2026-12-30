@@ -26,7 +26,11 @@ public class PostController {
         return  new ResponseEntity<>(postDto , HttpStatus.CREATED);
 
     }
-    //
+    @GetMapping("/feed")
+    public ResponseEntity<List<PostDto>> getFeed() {
+        return ResponseEntity.ok(postService.getFeed());
+    }
+
     @GetMapping("/{postId}")
     public ResponseEntity<PostDto> getPost(@PathVariable Long postId){
         PostDto postDto = postService.getPostById(postId);
