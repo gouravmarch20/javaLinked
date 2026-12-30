@@ -1,0 +1,3 @@
+CREATE DATABASE "ln-userDB";
+CREATE DATABASE "ln-postDB";
+CREATE DATABASE "ln-notificationDB";

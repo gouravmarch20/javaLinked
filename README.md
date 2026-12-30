@@ -6,7 +6,7 @@ After cloning or pulling, create a local environment file if you do not already 
 cp -n application.env-example application.env
 ~~~
 
-Fill in the values for the services you plan to run. Use the same fresh JWT signing key for the API gateway and user service. For the uploader, set GCLOUD_SERVICE_ACCOUNT_JSON in the ignored application.env file to the complete Google service-account JSON on one line. You can use jq -c . on the original JSON file to compact it. Preserve the escaped newlines inside the private key and quote the value for your shell.
+Fill in the values for the services you plan to run. Use the same fresh JWT signing key for the API gateway and user service. For image uploads, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the ignored `application.env` file.
 
 From the repository root, load your settings before starting a service.
 
