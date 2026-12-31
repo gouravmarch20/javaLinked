@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/core/{postId}/comments")
+@RequestMapping("/posts/{postId}/comments")
 public class PostCommentController {
     private final PostCommentService commentService;
 

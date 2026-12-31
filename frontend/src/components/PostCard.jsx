@@ -4,7 +4,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useNetwork } from '../context/NetworkContext.jsx';
 import { useComments } from '../hooks/useComments.js';
 import { usePostLike } from '../hooks/usePosts.js';
-import { Avatar, dateLabel, ErrorMessage, Loading, ProfileLink } from './ui.jsx';
+import { dateLabel } from './dateLabel.js';
+import { Avatar, ErrorMessage, Loading, ProfileLink } from './ui.jsx';
 
 function CommentThread({ postId, onChanged }) {
   const { user } = useAuth();

@@ -11,7 +11,7 @@
 // A successful config -q prints nothing. If you skip the shortcut, replace jldc with
 // docker compose --env-file backend/application.env in any command below.
 // Pick the command for your task. The rows are alternatives, not a script.
-
+// to start whole :: jldc up -d --build
 // Manage one application
 
 // Replace user-service with any service name below. Use stop to free RAM temporarily.

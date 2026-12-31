@@ -13,6 +13,10 @@ import java.time.LocalDateTime;
 
 
 @Entity
+@Table(name = "post", indexes = {
+        @Index(name = "idx_post_user_created", columnList = "user_id, created_at DESC, id DESC"),
+        @Index(name = "idx_post_created", columnList = "created_at DESC, id DESC")
+})
 @Getter
 @Setter
 public class Post {
@@ -24,10 +28,11 @@ public class Post {
     @Column(nullable = false)
     private  String content;
 
-    @Column(nullable = false)
+    @Column(name = "user_id", nullable = false)
     private Long userId;
 
     @CreationTimestamp
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
 

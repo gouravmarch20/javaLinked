@@ -21,12 +21,6 @@ export function ProfileLink({ person, children, className = '' }) {
   return <Link to={'/profile/' + person.id} className={'font-semibold text-ink hover:underline ' + className}>{children || person.name}</Link>;
 }
 
-export function dateLabel(value) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-}
-
 export function ErrorMessage({ message }) {
   if (!message) return null;
   return <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><AlertCircle size={16} className="mt-0.5 shrink-0" /> <span className="break-words">{message}</span></div>;

@@ -1,5 +1,6 @@
 package com.linkedInProject.connectionService.repository;
 
+import com.linkedInProject.connectionService.dto.NetworkPersonDto;
 import com.linkedInProject.connectionService.entity.Person;
 
 import java.util.Optional;
@@ -19,24 +20,24 @@ public interface PersonRepository extends Neo4jRepository<Person, Long> {
     List<Person> discoverPeople(Long userId);
 
     @Query("""
-            MATCH (sender:Person)-[:REQUESTED_TO]->(:Person {userId: $userId})
-            RETURN DISTINCT sender ORDER BY sender.name, sender.userId
+            MATCH (sender:Person)-[r:REQUESTED_TO]->(:Person {userId: $userId})
+            RETURN DISTINCT sender, r.createdAt AS createdAt, null AS connectedAt ORDER BY sender.name, sender.userId
             """)
-    List<Person> incomingRequests(Long userId);
+    List<NetworkPersonDto> incomingRequests(Long userId);
 
     @Query("""
-            MATCH (:Person {userId: $userId})-[:REQUESTED_TO]->(receiver:Person)
-            RETURN DISTINCT receiver ORDER BY receiver.name, receiver.userId
+            MATCH (:Person {userId: $userId})-[r:REQUESTED_TO]->(receiver:Person)
+            RETURN DISTINCT receiver, r.createdAt AS createdAt, null AS connectedAt ORDER BY receiver.name, receiver.userId
             """)
-    List<Person> outgoingRequests(Long userId);
+    List<NetworkPersonDto> outgoingRequests(Long userId);
 
     @Query("MERGE (person:Person {userId: $userId}) SET person.name = $name")
     void upsertPerson(Long userId, String name);
 
-    @Query("MATCH (personA:Person) -[:CONNECTED_TO]- (personB:Person) " +
+    @Query("MATCH (personA:Person) -[r:CONNECTED_TO]- (personB:Person) " +
             "WHERE personA.userId = $userId " +
-            "RETURN personB")
-    List<Person> getFirstDegreeConnections(Long userId);
+            "RETURN personB, null AS createdAt, r.connectedAt AS connectedAt")
+    List<NetworkPersonDto> getFirstDegreeConnections(Long userId);
 
     @Query("RETURN EXISTS((:Person {userId: $senderId})-[:REQUESTED_TO]->(:Person {userId: $receiverId}))")
     boolean connectionRequestExists(Long senderId, Long receiverId);
@@ -45,12 +46,12 @@ public interface PersonRepository extends Neo4jRepository<Person, Long> {
     boolean alreadyConnected(Long senderId, Long receiverId);
 
     @Query("MATCH (sender:Person {userId: $senderId}), (receiver:Person {userId: $receiverId}) " +
-            "MERGE (sender)-[:REQUESTED_TO]->(receiver)")
+            "MERGE (sender)-[req:REQUESTED_TO]->(receiver) ON CREATE SET req.createdAt = toString(datetime())")
     void addConnectionRequest(Long senderId, Long receiverId);
 
     @Query("MATCH (sender:Person {userId: $senderId})-[r:REQUESTED_TO]->(receiver:Person {userId: $receiverId}) " +
             "DELETE r " +
-            "MERGE (sender)-[:CONNECTED_TO]->(receiver)")
+            "MERGE (sender)-[c:CONNECTED_TO]->(receiver) ON CREATE SET c.connectedAt = toString(datetime())")
     void acceptConnectionRequest(Long senderId, Long receiverId);
 
     // Requests have a direction. Both reject and cancel reuse this query,

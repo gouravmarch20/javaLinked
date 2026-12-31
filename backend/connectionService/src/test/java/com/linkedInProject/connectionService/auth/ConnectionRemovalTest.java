@@ -64,8 +64,8 @@ class ConnectionRemovalTest {
     void deleteEndpointsReturnNoContentEvenWhenRepeated() throws Exception {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new ConnectionsController(service)).build();
         for (int i = 0; i < 2; i++) {
-            mvc.perform(delete("/core/request/8")).andExpect(status().isNoContent());
-            mvc.perform(delete("/core/connection/8")).andExpect(status().isNoContent());
+            mvc.perform(delete("/connections/requests/8")).andExpect(status().isNoContent());
+            mvc.perform(delete("/connections/8")).andExpect(status().isNoContent());
         }
         verify(repository, times(2)).deleteConnectionRequest(5L, 8L);
         verify(repository, times(2)).removeConnection(5L, 8L);

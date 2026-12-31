@@ -1,50 +1,40 @@
 package com.linkedInProject.postService.controller;
 
-
 import com.linkedInProject.postService.auth.AuthContextHolder;
 import com.linkedInProject.postService.dto.PostCreateRequestDto;
 import com.linkedInProject.postService.dto.PostDto;
-
-import jakarta.servlet.http.HttpServletRequest;
+import com.linkedInProject.postService.service.PostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.linkedInProject.postService.service.PostService;
-
 
 import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/core")
+@RequestMapping("/posts")
 public class PostController {
-    private  final  PostService postService;
-    @PostMapping
-    public ResponseEntity<PostDto> createPost(@RequestBody PostCreateRequestDto postCreateRequestDto , HttpServletRequest httpServletRequest){
-        PostDto postDto = postService.createPost(postCreateRequestDto , AuthContextHolder.getCurrentUserId());
-        return  new ResponseEntity<>(postDto , HttpStatus.CREATED);
+    private final PostService postService;
 
+    @PostMapping
+    public ResponseEntity<PostDto> createPost(@RequestBody PostCreateRequestDto request) {
+        return new ResponseEntity<>(postService.createPost(request, AuthContextHolder.getCurrentUserId()),
+                HttpStatus.CREATED);
     }
+
     @GetMapping("/feed")
     public ResponseEntity<List<PostDto>> getFeed() {
         return ResponseEntity.ok(postService.getFeed());
     }
 
     @GetMapping("/{postId}")
-    public ResponseEntity<PostDto> getPost(@PathVariable Long postId){
-        PostDto postDto = postService.getPostById(postId);
-        return  ResponseEntity.ok(postDto);
+    public ResponseEntity<PostDto> getPost(@PathVariable Long postId) {
+        return ResponseEntity.ok(postService.getPostById(postId));
     }
-    //
-    @GetMapping("/post/{userId}/allPosts")
-    public  ResponseEntity<List<PostDto>> getAllPostsOfUser(@PathVariable Long userId){
-        List <PostDto> posts = postService.getAllPostsOfUser(userId);
-        return  ResponseEntity.ok(posts);
+
+    @GetMapping
+    public ResponseEntity<List<PostDto>> getAllPostsOfUser(@RequestParam Long userId) {
+        return ResponseEntity.ok(postService.getAllPostsOfUser(userId));
     }
 }
-
-//GET http://localhost:8080/api/v1/posts/core/post/1/allPosts
-
-// DELETE http://localhost:8080/api/v1/posts/likes/2
-

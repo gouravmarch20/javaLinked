@@ -17,9 +17,11 @@ public class CloudinaryUploaderService implements UploaderService {
     private final Cloudinary cloudinary;
 
     @Override
-    public String upload(MultipartFile file) {
+    public String upload(MultipartFile file, UploadCategory category) {
         try {
-            Map uploadResult = cloudinary.uploader().upload(file.getBytes(), Map.of("resource_type", "image"));
+            Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), Map.of(
+                    "resource_type", "image",
+                    "folder", category.folder()));
             return uploadResult.get("secure_url").toString();
         } catch (IOException e) {
             throw new RuntimeException(e);

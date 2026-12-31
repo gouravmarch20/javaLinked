@@ -9,9 +9,15 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   jpa:
-    hibernate:
-      ddl-auto: update
     show-sql: true
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    table: flyway_notification_history
 
   kafka:
     bootstrap-servers: localhost:9092
@@ -23,8 +29,6 @@ spring:
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: 9040
-  servlet:
-    context-path: /notifications
 
 eureka:
   instance:

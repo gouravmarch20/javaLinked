@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.linkedInProject.connectionService.auth.AuthContextHolder;
+import com.linkedInProject.connectionService.dto.NetworkPersonDto;
 import com.linkedInProject.connectionService.entity.Person;
 import com.linkedInProject.connectionService.event.ConnectionRequestAccepted;
 import com.linkedInProject.connectionService.event.ConnectionRequestSent;
@@ -27,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ConnectionsService {
     private final PersonRepository personRepository;
     private final KafkaTemplate<Long, Object> kafkaTemplate;
-    public List<Person> getFirstDegreeConnectionsOfUser(Long userId){
+    public List<NetworkPersonDto> getFirstDegreeConnectionsOfUser(Long userId){
         log.info("Getting first degree connections of user with Id: {} " , userId);
         return personRepository.getFirstDegreeConnections(userId);
     }
@@ -37,12 +38,12 @@ public class ConnectionsService {
         return toDtos(personRepository.discoverPeople(AuthContextHolder.getCurrentUserId()));
     }
 
-    public List<PersonDto> incomingRequests() {
-        return toDtos(personRepository.incomingRequests(AuthContextHolder.getCurrentUserId()));
+    public List<NetworkPersonDto> incomingRequests() {
+        return personRepository.incomingRequests(AuthContextHolder.getCurrentUserId());
     }
 
-    public List<PersonDto> outgoingRequests() {
-        return toDtos(personRepository.outgoingRequests(AuthContextHolder.getCurrentUserId()));
+    public List<NetworkPersonDto> outgoingRequests() {
+        return personRepository.outgoingRequests(AuthContextHolder.getCurrentUserId());
     }
 
     private List<PersonDto> toDtos(List<Person> people) {

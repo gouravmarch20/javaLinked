@@ -1,5 +1,6 @@
 package com.linkedInProject.connectionService.auth;
 
+import com.linkedInProject.connectionService.dto.NetworkPersonDto;
 import com.linkedInProject.connectionService.entity.Person;
 import com.linkedInProject.connectionService.repository.PersonRepository;
 import com.linkedInProject.connectionService.service.ConnectionsService;
@@ -23,12 +24,13 @@ class DiscoveryTest {
         person.setUserId(8L);
         person.setName("Alex");
         when(repository.discoverPeople(5L)).thenReturn(List.of(person));
-        when(repository.incomingRequests(5L)).thenReturn(List.of(person));
+        var request = new NetworkPersonDto(1L, 8L, "Alex", "2026-12-30T14:49:00Z", null);
+        when(repository.incomingRequests(5L)).thenReturn(List.of(request));
         when(repository.outgoingRequests(5L)).thenReturn(List.of());
         ConnectionsService service = new ConnectionsService(repository, null);
 
         assertEquals(8L, service.discoverPeople().getFirst().userId());
-        assertEquals("Alex", service.incomingRequests().getFirst().name());
+        assertEquals(request, service.incomingRequests().getFirst());
         assertTrue(service.outgoingRequests().isEmpty());
         verify(repository).discoverPeople(5L);
         verify(repository).incomingRequests(5L);

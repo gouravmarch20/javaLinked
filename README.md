@@ -38,8 +38,8 @@ docker compose --env-file backend/application.env up --build
 ## Network Lab: frontend + backend
 
 The frontend uses React, React Router, Tailwind CSS, Vite, and Lucide icons.
-It provides an original professional-network interface with separate routed pages,
-while the Spring Boot APIs and services remain unchanged.
+It provides an original professional-network interface with separate routed pages
+and Spring Boot microservices behind the API gateway.
 
 1. Start the backend and infrastructure from the repository root:
 
@@ -90,24 +90,25 @@ returns the token as plain text.
 
 | Feature | Method and path | Where to learn |
 | --- | --- | --- |
-| Signup | POST /users/auth/signup | BCrypt, JPA, Kafka user-created event |
-| Login | POST /users/auth/login | JWT generation and gateway validation |
-| Feed (all posts) | GET /posts/core/feed | JPA ordering, grouped count projections |
-| Create post | POST /posts/core | Transactional outbox, Feign, Kafka |
-| One user's posts | GET /posts/core/post/{userId}/allPosts | Derived repository query with DTOs |
-| Like / unlike | POST /posts/likes/{postId}, DELETE /posts/likes/{postId} | Transaction and duplicate validation |
-| Comments | GET /posts/core/{postId}/comments, POST /posts/core/{postId}/comments | Many-to-one association, DTO mapping |
-| Discover | GET /connections/core/discover | Cypher relationship exclusion |
-| Incoming/outgoing requests | GET /connections/core/requests/incoming, GET /connections/core/requests/outgoing | Directional graph queries |
-| Send / accept / decline | POST /connections/core/request/{userId}, /accept/{userId}, /reject/{userId} (same prefix) | Neo4j mutations, Kafka events |
-| My connections | GET /connections/core/{userId}/first-degree | Undirected graph traversal |
-| Cancel sent request | DELETE /connections/core/request/{userId} | Delete only the authenticated sender's outgoing edge |
-| Remove connection | DELETE /connections/core/connection/{userId} | Delete a mutual relationship in either direction |
-| Profile directory | GET /users/profiles | DTO projections; no password or email exposed |
-| View profile | GET /users/profiles/{userId} | Read |
-| Own profile update | GET /users/profiles/me, PUT /users/profiles/me | Authenticated ownership, validation |
+| Signup | POST /auth/signup | BCrypt, JPA, Kafka user-created event |
+| Login | POST /auth/login | JWT generation and gateway validation |
+| Feed (all posts) | GET /posts/feed | JPA ordering, grouped count projections |
+| Create post | POST /posts | Transactional outbox, Feign, Kafka |
+| Single post | GET /posts/{postId} | Read DTO and engagement counts |
+| One user's posts | GET /posts?userId={userId} | Derived repository query with DTOs |
+| Like / unlike | POST /posts/{postId}/likes, DELETE /posts/{postId}/likes | Transaction and duplicate validation |
+| Comments | GET /posts/{postId}/comments, POST /posts/{postId}/comments | Many-to-one association, DTO mapping |
+| Discover | GET /connections/discover | Cypher relationship exclusion |
+| Incoming/outgoing requests | GET /connections/requests/incoming, GET /connections/requests/outgoing | Directional graph queries |
+| Send / accept / decline | POST /connections/requests/{userId}, /connections/requests/{userId}/accept, /connections/requests/{userId}/reject | Neo4j mutations, Kafka events |
+| My connections | GET /connections?userId={userId} | Undirected graph traversal |
+| Cancel sent request | DELETE /connections/requests/{userId} | Delete only the authenticated sender's outgoing edge |
+| Remove connection | DELETE /connections/{userId} | Delete a mutual relationship in either direction |
+| Profile directory | GET /users | DTO projections; no password or email exposed |
+| View profile | GET /users/{userId} | Read |
+| Own profile update | GET /users/me, PUT /users/me | Authenticated ownership, validation |
 | Upload image | POST /uploads/file (multipart field: file) | Cloudinary; image files <= 5 MB |
-| Inbox | GET /notifications/inbox | Kafka consumers, recipient-scoped query |
+| Inbox | GET /notifications | Kafka consumers, recipient-scoped query |
 
 Create post and comment accept JSON `{"content":"Hello"}`. The profile update
 accepts `{"headline":"Java developer","about":"Learning Spring Boot","profilePictureUrl":""}`.

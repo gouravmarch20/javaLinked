@@ -26,17 +26,17 @@ public class AuthService {
     private final KafkaTemplate<Long, UserCreated> kafkaTemplate;
 
     public UserDto signUp(SignupRequestDto signupRequestDto){
-        log.info("Signup a user with email: {}", signupRequestDto.getEmail());
-
-        boolean exists = userRepository.existsByEmail(signupRequestDto.getEmail());
-
-        if(exists) {
+        String email = normalizeEmail(signupRequestDto.getEmail());
+        String name = signupRequestDto.getName();
+        if (name == null || name.isBlank()) {
+            throw new BadRequestException("Name is required");
+        }
+        if (userRepository.findByNormalizedEmail(email).isPresent()) {
             throw new BadRequestException("User already exists");
         }
         User user = modelMapper.map(signupRequestDto, User.class);
-
-
-
+        user.setName(name.strip());
+        user.setEmail(email);
         user.setPassword(BCrypt.hashpw(signupRequestDto.getPassword() , BCrypt.gensalt()));
 
 
@@ -54,7 +54,7 @@ public class AuthService {
 
     public String login (LoginRequestDto loginRequestDto){
         log.info("Login request for user with email: {}", loginRequestDto.getEmail());
-        User user = userRepository.findByEmail(loginRequestDto.getEmail()).orElseThrow(() -> new BadRequestException(
+        User user = userRepository.findByNormalizedEmail(normalizeEmail(loginRequestDto.getEmail())).orElseThrow(() -> new BadRequestException(
                 "Incorrect email or password"));
 
         boolean isPasswordMatch = BCrypt.checkpw(loginRequestDto.getPassword(), user.getPassword());
@@ -69,4 +69,10 @@ public class AuthService {
     }
 
 
+    private static String normalizeEmail(String email) {
+        if (email == null || email.isBlank()) {
+            throw new BadRequestException("Email is required");
+        }
+        return email.strip().toLowerCase(java.util.Locale.ROOT);
+    }
 }

@@ -1,6 +1,7 @@
 import { Bell } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications.js';
-import { dateLabel, Empty, ErrorMessage, Loading, PageHeading } from '../components/ui.jsx';
+import { dateLabel } from '../components/dateLabel.js';
+import { Empty, ErrorMessage, Loading, PageHeading } from '../components/ui.jsx';
 
 export default function NotificationsPage() {
   const { data, error, loading, reload } = useNotifications();

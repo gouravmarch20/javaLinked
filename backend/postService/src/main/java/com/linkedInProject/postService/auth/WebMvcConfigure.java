@@ -13,7 +13,7 @@ public class  WebMvcConfigure implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(requestInterceptor).addPathPatterns("/core/**", "/likes/**");
+        registry.addInterceptor(requestInterceptor).addPathPatterns("/posts", "/posts/**");
         WebMvcConfigurer.super.addInterceptors(registry);
     }
 }
